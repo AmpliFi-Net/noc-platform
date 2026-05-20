@@ -1,0 +1,50 @@
+services:
+
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: unless-stopped
+
+    command:
+      - --api.dashboard=true
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
+      - --certificatesresolvers.letsencrypt.acme.email=admin@net-cafe.co.ke
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ../traefik/letsencrypt:/letsencrypt
+
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+
+
+  postgres:
+    image: postgres:16
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: noc
+      POSTGRES_USER: nocuser
+      POSTGRES_PASSWORD: CHANGE_THIS_PASSWORD
+
+    volumes:
+      - ../postgres:/var/lib/postgresql/data
+
+    networks:
+      - proxy
